@@ -1,3 +1,10 @@
+## [1.32.1](https://github.com/CFBD/cbb-api/compare/v1.32.0...v1.32.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ci:** python package build ([5385d93](https://github.com/CFBD/cbb-api/commit/5385d93826acfe7c2a1c49df0b2204e934a425c9))
+
 # [1.32.0](https://github.com/CFBD/cbb-api/compare/v1.31.0...v1.32.0) (2026-11-21)
 
 
