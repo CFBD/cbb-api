@@ -69,3 +69,58 @@ export interface TeamRosterPlayer {
   startSeason: number;
   endSeason: number;
 }
+
+export interface MatchupGame {
+  gameId: number;
+  season: number;
+  seasonType: string;
+  date: string;
+  startTimeTbd: boolean;
+  neutralSite: boolean;
+  venue: string | null;
+  team1Id: number;
+  team2Id: number;
+  team1Score: number | null;
+  team2Score: number | null;
+  homeTeamId: number | null;
+  winnerId: number | null;
+  winner: string | null;
+  scoreConflict: boolean;
+  team1HasProfile: boolean;
+  team2HasProfile: boolean;
+}
+
+export interface Matchup {
+  team1: string;
+  team2: string;
+  team1Id: number;
+  team2Id: number;
+  minSeason: number;
+  maxSeason: number;
+  team1Wins: number;
+  team2Wins: number;
+  unresolved: number;
+  unknownEligibilityGames: number;
+  scoreConflictGames: number;
+  games: MatchupGame[];
+}
+
+export interface TeamSeason {
+  season: number;
+  teamId: number;
+  team: string;
+  conference: string;
+  unknownEligibilityGames: number;
+}
+
+export interface TeamATS extends TeamSeason {
+  games: number;
+  atsWins: number;
+  atsLosses: number;
+  atsPushes: number;
+  avgCoverMargin: number | null;
+  eligibleGames: number;
+  unusableResultGames: number;
+  missingSpreadGames: number;
+  providerCounts: { providerId: number; provider: string; games: number }[];
+}

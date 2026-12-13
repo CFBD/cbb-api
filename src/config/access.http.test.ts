@@ -10,13 +10,15 @@ jest.mock('./database', () => {
     jest.requireActual('kysely');
   const query = jest.fn();
   const client = { query, release: jest.fn() };
-  return {
-    db: new Kysely({
-      dialect: new PostgresDialect({
-        pool: { connect: async () => client, end: async () => {} },
-      }),
-      plugins: [new CamelCasePlugin()],
+  const db = new Kysely({
+    dialect: new PostgresDialect({
+      pool: { connect: async () => client, end: async () => {} },
     }),
+    plugins: [new CamelCasePlugin()],
+  });
+  return {
+    db,
+    replicaDb: db,
     query,
     authDb: {
       selectFrom: () => ({
@@ -586,3 +588,68 @@ test.each([
     );
   },
 );
+
+test.each([
+  '/teams/matchup?team1Id=72&team2Id=200',
+  '/records?season=2026',
+  '/teams/ats?season=2026',
+])('Free results, service scopes and quota for %s', async (path) => {
+  const { query } = jest.requireMock('./database') as { query: jest.Mock };
+  query.mockImplementation(async (sql: string) => ({
+    rows: sql.includes('first_team')
+      ? [
+          {
+            team1_id: 72,
+            team2_id: 200,
+            first_matches: 1,
+            second_matches: 1,
+            first_name: 'Duke',
+            second_name: 'North Carolina',
+            game_id: null,
+          },
+        ]
+      : [{ matches: 1, season: null }],
+  }));
+  expect((await requestAfterClose(path)).status).toBe(401);
+  for (const [id, patronLevel] of [
+    [1, 0],
+    [1, 2],
+    [101, 0],
+    [102, 0],
+  ]) {
+    jest.clearAllMocks();
+    mockUser.mockResolvedValue({ ...individual, id, patronLevel });
+    const response = await requestAfterClose(path, authorized);
+    const allowed = id !== 101 || path.startsWith('/teams/matchup');
+    expect(response.status).toBe(allowed ? 200 : 401);
+    expect(mockReserve).toHaveBeenCalledTimes(id === 101 ? 0 : 1);
+    if (allowed) expect(response.headers.get('cache-control')).toBe('no-store');
+    // Separate callers still pay quota when a national list is already available.
+    if (id === 1 && patronLevel === 2 && path.includes('season=')) {
+      expect(query).not.toHaveBeenCalled();
+    }
+  }
+  mockUser.mockResolvedValue({ ...individual, remainingCalls: 0 });
+  expect((await requestAfterClose(path, authorized)).status).toBe(429);
+  mockUser.mockResolvedValue(individual);
+  expect(
+    (await requestAfterClose(path + '&provider=1', authorized)).status,
+  ).toBe(400);
+  expect(mockRefund).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  '/records',
+  '/records?conference=ACC',
+  '/records?season=2026&season=2025',
+  '/records?team=%20',
+  '/records?season=2e3',
+  '/records?teamId=-1',
+  '/teams/ats?team=Duke',
+  '/teams/matchup?team1Id=2&team2Id=3&maxSeason=2015&minSeason=2020',
+  '/teams/matchup?team1Id=2&team1=Duke&team2Id=3',
+])('rejects invalid selectors for %s', async (path) => {
+  mockUser.mockResolvedValue(individual);
+  expect((await requestAfterClose(path, authorized)).status).toBe(400);
+  expect(mockRefund).toHaveBeenCalledTimes(1);
+});

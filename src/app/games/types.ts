@@ -1,3 +1,4 @@
+import type { TeamSeason } from '../teams/types';
 import { GameStatus, SeasonType } from '../enums';
 
 export interface GameInfo {
@@ -396,4 +397,25 @@ export interface GameBoxScorePlayers {
       total: number | null;
     };
   }[];
+}
+
+export interface TeamRecord {
+  games: number;
+  wins: number;
+  losses: number;
+  unresolved: number;
+}
+
+export interface TeamRecords extends TeamSeason {
+  total: TeamRecord;
+  conferenceGames: TeamRecord;
+  homeGames: TeamRecord;
+  awayGames: TeamRecord;
+  neutralSiteGames: TeamRecord;
+  regularSeason: TeamRecord;
+  postseason: TeamRecord;
+  unknownConferenceGames: number;
+  unknownLocationGames: number;
+  scoreConflictGames: number;
+  complete: boolean;
 }

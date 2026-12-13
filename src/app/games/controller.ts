@@ -1,5 +1,15 @@
+import type { Request as ExpressRequest } from 'express';
+import { getRecords } from '../teams/results';
 import { requirePatreonTier } from '../../config/middleware/patreon';
-import { Route, Tags, Controller, Get, Query, Middlewares } from 'tsoa';
+import {
+  Route,
+  Tags,
+  Controller,
+  Get,
+  Query,
+  Middlewares,
+  Request,
+} from 'tsoa';
 import {
   getBroadcasts,
   getGamePlayerStatistics,
@@ -8,6 +18,7 @@ import {
   getScoreboard,
 } from './service';
 import {
+  TeamRecords,
   GameBoxScorePlayers,
   GameBoxScoreTeam,
   GameInfo,
@@ -165,5 +176,31 @@ export class ScoreboardController extends Controller {
     @Query() conference?: string,
   ): Promise<ScoreboardGame[]> {
     return await getScoreboard(conference);
+  }
+}
+
+@Route('records')
+@Middlewares(middlewares.standard)
+@Tags('games')
+export class RecordsController extends Controller {
+  /**
+   * Returns team records and splits. Provide at least a season or team.
+   * @param season Filters results to the specified season. Omit to return only seasons the team played.
+   * @param team Filters results to the specified team name. Omit when using teamId.
+   * @param conference Filters results to the specified conference abbreviation.
+   * @param teamId Filters results to the specified team ID.
+   * @isInt season
+   * @isInt teamId
+   */
+  @Get()
+  public async getRecords(
+    @Request() request: ExpressRequest,
+    @Query() season?: number,
+    @Query() team?: string,
+    @Query() conference?: string,
+    @Query() teamId?: number,
+  ): Promise<TeamRecords[]> {
+    this.setHeader('Cache-Control', 'no-store');
+    return getRecords(request.query, { season, team, conference, teamId });
   }
 }

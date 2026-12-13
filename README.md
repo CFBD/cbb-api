@@ -20,6 +20,10 @@ pnpm test --runInBand # generates the TSOA spec/routes before running Jest
 pnpm typecheck       # checks TypeScript without emitting compiled output
 ```
 
+Set `CBBD_TEST_DATABASE_URL` to a disposable PostgreSQL database to include the
+matchup, records and ATS query tests in Jest. They use temporary tables on one
+connection and skip when this variable is unset.
+
 The release workflow runs both commands before publishing. The `pretest` script
 regenerates `build/swagger.json` and `build/routes.ts`, so tests also work from a
 fresh checkout without a prior build.
@@ -44,7 +48,7 @@ positive safe integer IDs: `CBBD_PUBLIC_PAGE_SERVICE_USER_ID`,
 `CBBD_EXPORTER_SERVICE_USER_ID`, `CFBD_PUBLIC_PAGE_SERVICE_USER_ID`, and
 `CFBD_EXPORTER_SERVICE_USER_ID`. Both CFB users are rejected before metrics or
 quota. CBB services must be unrestricted, non-admin, Tier 0 users. Pages have an
-exact five-operation scope and no monthly debit; exporter GET scope excludes
+explicit operation allowlist and no monthly debit; exporter GET scope excludes
 scoreboard and leaderboard and has its own normal atomic allowance.
 
 Tier guards attach to generated handlers, including alternate URL spellings.

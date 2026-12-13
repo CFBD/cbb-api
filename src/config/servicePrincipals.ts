@@ -14,6 +14,7 @@ export interface ApiOperation {
 
 const pageOperations = new Set([
   'GET /teams',
+  'GET /teams/matchup',
   'GET /teams/directory',
   'GET /teams/{teamId}/season/{season}/overview',
   'GET /conferences',
