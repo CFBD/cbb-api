@@ -53,6 +53,8 @@ export async function getTeamSeasonOverview(
       payload.team.conference.id !== memberships[0].conferenceId
     )
       throw new Error('Unavailable snapshot');
+    // Opponent shooting is stored for previews only.
+    if ('opponentShooting' in payload) delete payload.opponentShooting;
     return payload;
   } catch (error) {
     if (error instanceof TeamProfileError) throw error;

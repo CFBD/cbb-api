@@ -257,6 +257,27 @@ export interface GamePlayerStats {
   usage: Numeric | null;
 }
 
+export interface GamePregameFeature {
+  basketballDate: Timestamp;
+  conferenceGame: boolean;
+  gameId: number;
+  id: Generated<Int8>;
+  inputs: Json;
+  isHome: boolean;
+  neutralSite: boolean;
+  observedAt: Timestamp | null;
+  opponentId: number;
+  origin: string;
+  season: number;
+  seasonType: string;
+  teamId: number;
+  tipoff: Timestamp;
+  venueId: number | null;
+  withdrawalReason: string | null;
+  withdrawnAt: Timestamp | null;
+  writtenAt: Timestamp;
+}
+
 export interface GameTeam {
   endElo: number | null;
   gameId: number;
@@ -769,6 +790,7 @@ export interface DB {
   gameLine: GameLine;
   gameMedia: GameMedia;
   gamePlayerStats: GamePlayerStats;
+  gamePregameFeature: GamePregameFeature;
   gameTeam: GameTeam;
   gameTeamStats: GameTeamStats;
   hometown: Hometown;

@@ -148,3 +148,14 @@ test('format-2 requires all new fields and bounded model coverage', () => {
   bad.players.rows[0].seasonStats.advanced.winShares.total = -0.5;
   expect(isTeamSeasonOverview(bad, 72, 2026)).toBe(true);
 });
+
+test.each([modern, expanded])(
+  'format $formatVersion keeps preview-only fields out of the overview',
+  async (payload) => {
+    setup(
+      { ...payload, opponentShooting: payload.shooting },
+      payload.formatVersion,
+    );
+    expect(await getTeamSeasonOverview(72, 2026)).toEqual(payload);
+  },
+);
