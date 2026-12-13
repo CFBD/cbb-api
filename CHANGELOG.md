@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/CFBD/cbb-api/compare/v1.32.1...v1.33.0) (2026-12-13)
+
+
+### Features
+
+* **records:** new endpoints for historical matchups, records, and betting ([23f93f7](https://github.com/CFBD/cbb-api/commit/23f93f7b8e6ddb24ff4f74febc6b88443908e248))
+
 ## [1.32.1](https://github.com/CFBD/cbb-api/compare/v1.32.0...v1.32.1) (2026-12-09)
 
 
