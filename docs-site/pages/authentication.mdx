@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Send an API key securely as a bearer credential.
+description: Use a bearer token and learn how to revoke and regenerate an exposed CFBD or CBBD API key in Profile Settings.
 ---
 
 Protected operations accept an API key in this HTTP header:
@@ -10,6 +10,27 @@ Authorization: Bearer <key>
 ```
 
 [Request a free API key](https://collegebasketballdata.com/key) if you need one.
+
+## Revoke and regenerate an API key
+
+If you exposed a key in an AI chat, screenshot, log, or repository, rotate it
+right away. You can do this yourself without emailing support. Requesting a
+key again by email sends your current key.
+
+1. Open Profile Settings on [CFBD](https://collegefootballdata.com/profile) or
+   [CBBD](https://collegebasketballdata.com/profile) and select **Sign In**.
+2. If you never set a website password, choose **Sign Up** with the email
+   that received the key. Set a password, verify your email, then sign in.
+   Receiving a key or joining Patreon doesn't create a website password.
+   Use **Forgot your password?** only if you set one previously.
+3. Next to **API Key**, select **Regenerate API key** (the refresh icon)
+   and confirm with **Regenerate Key**. This revokes the old key for both
+   sports and displays the replacement on your profile.
+4. Update the key in every app, script, and deployment that uses it.
+
+Never send a key to support or paste it into an AI chat. Use a placeholder
+when asking for help. If the key is missing from your profile or regeneration
+fails, contact support with the error message and leave the key out.
 
 ## Authorize a playground request
 
