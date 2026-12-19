@@ -76,3 +76,15 @@ test('preserves a balance above the advertised limit and clamps used calls', () 
     usedCalls: 0,
   });
 });
+
+test.each([
+  ['Student@Dept.University.EDU.MX', 'Academic'],
+  ['student@university.ac.uk', 'Academic'],
+  ['student@university.edu.au', 'Academic'],
+  ['student@university.edu.co', 'Academic'],
+  ['student@stpaulsschool.org.uk', 'Academic'],
+  ['student@school.edu.mx.example.com', 'Free'],
+  ['school.edu.mx@example.com', 'Free'],
+])('reports the correct tier for %s', (username, tier) => {
+  expect(getUserInfo({ ...user, username }).tierName).toBe(tier);
+});

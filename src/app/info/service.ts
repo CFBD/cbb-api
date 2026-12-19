@@ -20,6 +20,10 @@ const paidTiers: Record<number, ApiTier> = {
   6: { name: 'Tier 6', monthlyLimit: 500000 },
 };
 
+// Match .edu and .edu.<country> (including .edu.mx), plus legacy exceptions.
+const academicEmail =
+  /^[^@]+@(stpaulsschool\.org\.uk|[a-z0-9.-]+\.(ac\.uk|edu(\.([a-z]{2}|net))?))$/i;
+
 const getTier = (user: ApiUser): ApiTier => {
   if (user.patronLevel > 0) {
     return (
@@ -30,8 +34,7 @@ const getTier = (user: ApiUser): ApiTier => {
     );
   }
 
-  const domain = user.username.trim().toLowerCase().split('@')[1];
-  return domain?.endsWith('.edu') ? academicTier : freeTier;
+  return academicEmail.test(user.username.trim()) ? academicTier : freeTier;
 };
 
 export const getUserInfo = (user: ApiUser, now = new Date()): UserInfo => {
