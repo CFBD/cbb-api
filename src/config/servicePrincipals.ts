@@ -13,6 +13,8 @@ export interface ApiOperation {
 }
 
 const pageOperations = new Set([
+  'GET /games/schedule',
+  'GET /games/{gameId}/preview',
   'GET /teams',
   'GET /teams/matchup',
   'GET /teams/directory',
@@ -24,6 +26,8 @@ const pageOperations = new Set([
 ]);
 export const exporterDeniedPaths = new Set([
   '/info',
+  '/games/pregame/features',
+  '/games/{gameId}/preview',
   '/ratings/history',
   '/scoreboard',
   '/teams/directory',

@@ -26,13 +26,15 @@ test('requires four disjoint safe IDs in production', () => {
     parseServicePrincipalIds({ ...config, CBBD_EXPORTER_SERVICE_USER_ID: '1' }),
   ).toThrow();
 });
-test('reviewed scope covers 39 generated operations and exactly five parameterized routes', () => {
-  expect([...getExporterOperations()]).toHaveLength(39);
+test('reviewed scope covers 40 generated operations and exactly five parameterized routes', () => {
+  expect([...getExporterOperations()]).toHaveLength(40);
   expect(
     [...getExporterOperations()].filter((path) => path.includes('{')),
   ).toHaveLength(5);
   expect([...getPageOperations()].sort()).toEqual(
     [
+      'GET /games/schedule',
+      'GET /games/{gameId}/preview',
       'GET /teams',
       'GET /teams/matchup',
       'GET /teams/directory',
@@ -54,6 +56,8 @@ test('reviewed scope covers 39 generated operations and exactly five parameteriz
     ).toBe(
       ![
         '/info',
+        '/games/pregame/features',
+        '/games/{gameId}/preview',
         '/ratings/history',
         '/scoreboard',
         '/stats/team/leaderboard',

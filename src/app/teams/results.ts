@@ -91,9 +91,11 @@ function checkTeam(matches: number, key: string) {
 }
 
 // Winner flags are authoritative for profile parity, even when a score is missing.
-const winner = sql`case when a.is_winner <> b.is_winner then
+export const winner = sql<
+  number | null
+>`case when a.is_winner <> b.is_winner then
   case when a.is_winner then a.team_id else b.team_id end end`;
-const conflict = sql`coalesce(a.is_winner <> b.is_winner and
+export const conflict = sql<boolean>`coalesce(a.is_winner <> b.is_winner and
   (a.points = b.points or a.is_winner <> (a.points > b.points)),false)`;
 
 export async function getMatchup(
@@ -218,7 +220,8 @@ const providers = [
   [3, 'teamrankings'],
   [4, 'numberfire'],
 ] as const;
-const priority = sql`array[${sql.join(providers.map(([id]) => id))}]::int[]`;
+export const spreadProviders = providers.map(([id]) => id);
+const priority = sql`array[${sql.join(spreadProviders)}]::int[]`;
 const lineJoin = sql`left join lateral (
   select line_provider_id,spread from game_line
   where game_id=g.id and spread is not null and line_provider_id=any(${priority})

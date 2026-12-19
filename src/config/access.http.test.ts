@@ -1,3 +1,4 @@
+import * as gameSelectors from '../app/games/selectors';
 import express from 'express';
 import type { Server } from 'http';
 import { AddressInfo } from 'net';
@@ -652,4 +653,276 @@ test.each([
   mockUser.mockResolvedValue(individual);
   expect((await requestAfterClose(path, authorized)).status).toBe(400);
   expect(mockRefund).toHaveBeenCalledTimes(1);
+});
+describe('schedule and pregame routes', () => {
+  const { query } = jest.requireMock('./database') as { query: jest.Mock };
+  const schedule = '/games/schedule?date=2024-11-01';
+  const preview = '/games/12/preview';
+  const features = '/games/pregame/features?season=2027';
+  const game = {
+    game_id: 12,
+    season: 2027,
+    status: 'final',
+    oriented: true,
+    member: true,
+    sides: [{ teamId: 1 }, { teamId: 2 }],
+  };
+  const get = (path: string, id = 1, patronLevel = 2, remainingCalls = 10) => {
+    mockUser.mockResolvedValue({ id, patronLevel, remainingCalls });
+    return requestAfterClose(path, authorized);
+  };
+  beforeEach(() => {
+    query.mockReset().mockResolvedValue({ rows: [] });
+    jest.spyOn(gameSelectors, 'seasonNow').mockReturnValue(2027);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+  test.each([schedule, preview, features])(
+    'requires a key for %s',
+    async (path) => {
+      expect((await requestAfterClose(path)).status).toBe(401);
+      expect(mockReserve).not.toHaveBeenCalled();
+      expect(query).not.toHaveBeenCalled();
+    },
+  );
+  test.each([1, 101, 102])(
+    'schedule is available to principal %i',
+    async (id) => {
+      query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              visible_games: 0,
+              malformed_games: 0,
+              unresolved_games: 0,
+              affiliation_conflicts: 0,
+              games: [],
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ date: null }] });
+      const res = await get(schedule, id, 0);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.json()).toMatchObject({
+        games: [],
+        date: '2024-11-01',
+        selection: 'explicit',
+      });
+    },
+  );
+  test('preview allows the page and tier 2+, stopping on finals', async () => {
+    for (const [id, tier] of [
+      [101, 0],
+      [1, 2],
+      [1, 3],
+    ]) {
+      query.mockResolvedValueOnce({ rows: [game] });
+      const res = await get(preview, id, tier);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        analysis: null,
+        game: { detailReason: 'final' },
+      });
+    }
+    expect((await get(preview, 102, 3)).status).toBe(401);
+    expect((await get(preview, 1, 1)).status).toBe(401);
+    expect((await get(preview, 1, 0)).status).toBe(401);
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+  test('retries a changed pairing and keeps a failed results read distinct from zero games', async () => {
+    let reads = 0;
+    query.mockImplementation(async (text: string) => {
+      if (text.includes('status_checked_at')) {
+        const opponent = ++reads === 1 ? 2 : 3;
+        return {
+          rows: [
+            {
+              ...game,
+              sides: [
+                { teamId: 1, member: true },
+                { teamId: opponent, member: true },
+              ],
+              status: 'in_progress',
+              basketball_date: '2024-11-01',
+              tipoff: '2024-11-01T20:00:00Z',
+            },
+          ],
+        };
+      }
+      if (text.includes('before_target')) throw new Error('private');
+      return { rows: [] };
+    });
+    const result = await (await get(preview)).json();
+    expect(reads).toBe(3);
+    expect(result).toMatchObject({
+      game: { away: { teamId: 3 } },
+      analysis: { home: { overall: null, statsSeason: null } },
+    });
+    expect(result.issues).toContainEqual({
+      section: 'results',
+      reason: 'source_error',
+    });
+    expect(
+      query.mock.calls.some(([text]) => text.includes('team_season_snapshot')),
+    ).toBe(false);
+  });
+  test('a final on the fresh read discards assembled analysis', async () => {
+    let reads = 0;
+    query.mockImplementation(async (text: string) => ({
+      rows: text.includes('status_checked_at')
+        ? [
+            ++reads === 1
+              ? {
+                  ...game,
+                  status: 'in_progress',
+                  basketball_date: '2024-11-01',
+                  tipoff: '2024-11-01T20:00:00Z',
+                }
+              : game,
+          ]
+        : [],
+    }));
+    expect(await (await get(preview)).json()).toMatchObject({
+      analysis: null,
+      game: { status: 'final' },
+    });
+    expect(reads).toBe(2);
+  });
+  test('features authorize before lookup and check release and earlier seasons', async () => {
+    for (const [id, tier] of [
+      [101, 3],
+      [102, 3],
+      [1, 1],
+    ])
+      expect((await get(features, id, tier)).status).toBe(401);
+    const past = '/games/pregame/features?season=2026';
+    expect((await get(past)).status).toBe(401);
+    expect((await get(past + '&cursor=A')).status).toBe(401);
+    expect((await get('/games/pregame/features?season=2013')).status).toBe(422);
+    expect((await get(features, 1, 0)).status).toBe(401);
+    expect(query).not.toHaveBeenCalled();
+    for (let season = 2014; season <= 2027; season++) {
+      const path = `/games/pregame/features?season=${season}`;
+      expect((await get(path, 1, 3)).status).toBe(200);
+    }
+    expect((await get(features)).status).toBe(200);
+    expect((await get(features + '&gameId=42')).status).toBe(404);
+  });
+  test('rollover changes tier access without releasing another season', async () => {
+    jest.mocked(gameSelectors.seasonNow).mockReturnValue(2028);
+    expect((await get(features)).status).toBe(401);
+    expect(
+      (await get('/games/pregame/features?season=2028', 1, 3)).status,
+    ).toBe(422);
+    expect(query).not.toHaveBeenCalled();
+    expect((await get(features, 1, 3)).status).toBe(200);
+  });
+  test.each([schedule, preview, features])(
+    'preserves quota for %s',
+    async (path) => {
+      expect((await get(path, 1, 2, 0)).status).toBe(429);
+      expect(query).not.toHaveBeenCalled();
+    },
+  );
+  test.each([
+    schedule + '&date=2024-11-01',
+    '/games/schedule?date=2025-02-29',
+    '/games/schedule?cursor=A',
+    preview + '?include=all',
+    '/games/2x/preview',
+    '/games/0/preview',
+    '/games/2147483648/preview',
+    '/games/pregame/features',
+    features + '&season=2025',
+    features + '&limit=1',
+    features + '&teamId=1e1',
+    features + '&date=',
+  ])('rejects %s', async (path) => {
+    expect((await get(path)).status).toBe(400);
+    expect(mockRefund).toHaveBeenCalledTimes(1);
+  });
+  test('502 feature rows paginate by whole games and bind team filters', async () => {
+    const candidates = Array.from({ length: 251 }, (_, index) => {
+      const sides = [{ teamId: 1 }, { teamId: 2 }];
+      const gameId = index + 1;
+      const fixture = {
+        season: 2027,
+        seasonType: 'regular',
+        tipoff: '2026-12-15T00:00:00.000001Z',
+        basketballDate: '2026-12-14',
+        gameId,
+      };
+      const pair = sides.map(({ teamId }, i) => ({
+        ...fixture,
+        teamId,
+        opponentId: 3 - teamId,
+        isHome: !i,
+        origin: 'captured',
+        market: { spread: 0, unverifiedSpread: null },
+      }));
+      return {
+        ...fixture,
+        oriented: true,
+        member: true,
+        sides,
+        features: pair.map(({ market, ...row }) => ({
+          ...row,
+          inputs: JSON.stringify({ market }),
+        })),
+      };
+    });
+    query.mockResolvedValueOnce({ rows: candidates });
+    const page = await (await get(features)).json();
+    expect(page.rows).toHaveLength(500);
+    expect(page.rows[499].gameId).toBe(250);
+    const next = features + '&cursor=' + page.nextCursor;
+    expect((await get(next + '&teamId=1')).status).toBe(400);
+    query.mockResolvedValueOnce({ rows: candidates.slice(250) });
+    const end = await (await get(next)).json();
+    expect(end.nextCursor).toBeNull();
+    expect(end.rows).toHaveLength(2);
+    query.mockResolvedValueOnce({ rows: candidates.slice(250) });
+    expect((await (await get(features + '&gameId=251')).json()).rows).toEqual(
+      end.rows,
+    );
+  });
+  test('a 501-game fallback day continues only with its resolved date', async () => {
+    const date = '2025-01-01';
+    const games = Array.from({ length: 501 }, (_, i) => ({
+      ...game,
+      game_id: i + 1,
+      start_time_tbd: true,
+      tipoff: null,
+      basketball_date: date,
+    }));
+    query
+      .mockResolvedValueOnce({ rows: [{ games: [] }] })
+      .mockResolvedValueOnce({ rows: [{ date }] })
+      .mockResolvedValueOnce({ rows: [{ visible_games: 501, games }] })
+      .mockResolvedValueOnce({ rows: [{ date: null }] });
+    const page = await (await get('/games/schedule')).json();
+    expect(page.selection).toBe('next');
+    expect(page.games).toHaveLength(500);
+    expect((await get(schedule + '&cursor=' + page.nextCursor)).status).toBe(
+      400,
+    );
+    query
+      .mockResolvedValueOnce({
+        rows: [{ visible_games: 501, games: games.slice(500) }],
+      })
+      .mockResolvedValueOnce({ rows: [{ date: null }] });
+    const last = await (
+      await get('/games/schedule?date=' + date + '&cursor=' + page.nextCursor)
+    ).json();
+    expect(last).toMatchObject({ nextCursor: null, games: [{ gameId: 501 }] });
+  });
+  test('missing and failed core reads are distinct', async () => {
+    expect((await get(preview)).status).toBe(404);
+    query.mockRejectedValueOnce(new Error('private'));
+    const response = await get(preview);
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain('private');
+  });
 });

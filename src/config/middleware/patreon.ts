@@ -2,7 +2,7 @@ import { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ApiUser, AuthorizationError } from '../../globals';
 
 export const requirePatreonTier = (
-  requiredLevel: 1 | 2,
+  requiredLevel: 1 | 2 | 3,
   options: { allowWebsitePage?: boolean } = {},
 ): RequestHandler => {
   return (req: Request, _res: Response, next: NextFunction): void => {
@@ -11,7 +11,9 @@ export const requirePatreonTier = (
       options.allowWebsitePage &&
       user?.principalClass === 'websitePage' &&
       req.method === 'GET' &&
-      req.route?.path === '/stats/team/leaderboard'
+      requiredLevel === 2 &&
+      (req.route?.path === '/stats/team/leaderboard' ||
+        req.route?.path === '/games/:gameId/preview')
     ) {
       next();
       return;

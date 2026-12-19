@@ -26,6 +26,9 @@ operation to build a request.
 | Data                                   | Available seasons | API access                                                                                             | Notes                                                                                                                                                                                      |
 | -------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Games, scores, and schedules           | 1949–present      | [Games](/api/games#getgames)                                                                           | Only 22 game records are available for 1949. Historical coverage varies.                                                                                                                   |
+| Daily schedules                        | 2014–present      | [Schedule](/api/games#getgameschedule)                                                                 | Available with a Free key. Dates use Eastern time unless tipoff is TBD. Scores appear only for completed games.                                                                            |
+| Game previews                          | 2014–present      | [Game preview](/api/games#getgamepreview)                                                              | Analysis is available for scheduled and in-progress games. Completed games return details only. Requires Patreon Tier 2 or higher.                                                         |
+| Pregame features                       | 2014–2027         | [Pregame features](/api/games#getpregamefeatures)                                                      | Requires Patreon Tier 2 for the current season and Tier 3 for earlier seasons. The current season changes October 1 UTC.                                                                   |
 | Head-to-head matchups                  | 1949–present      | [Matchup](/api/teams#getmatchup)                                                                       | Includes completed regular season and postseason games. Historical coverage varies.                                                                                                        |
 | Team season records and scoring totals | 1949–present      | [Team season stats](/api/stats#getteamseasonstats)                                                     | Aggregated from available completed games. Detailed box-score fields have a narrower range than wins, losses, and scores.                                                                  |
 | Team records and splits                | 2014–present      | [Team records](/api/games#getrecords)                                                                  | Includes overall, conference, home, away, neutral-site, regular season, and postseason records.                                                                                            |
@@ -40,6 +43,15 @@ a single broad request may not contain every record in a season.
 
 Matchups, team records, and against-the-spread records are available with a
 Free key. Requests for more than 500 meetings or team-seasons return a 400 error.
+
+Schedules and pregame features return up to 500 games or team rows per page.
+Pass `nextCursor` as `cursor` until it is null. Repeat the returned schedule
+date or the original feature filters.
+
+Join rows by `gameId`, matching each `teamId` to the other row's `opponentId`.
+Replays use corrected results and cannot establish when they were available.
+For pre-tip observations and lines, require `origin = captured` and
+`market.timing = observed`. `ratings.series` identifies the rating source only.
 
 ## Plays, shooting, and lineups
 

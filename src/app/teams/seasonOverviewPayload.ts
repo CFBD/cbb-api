@@ -194,33 +194,7 @@ export function isTeamSeasonOverview(
     !unit(v.efficiency.defense)
   )
     return false;
-  if (
-    !object(v.shooting) ||
-    !coverage(v.shooting.coverage) ||
-    !count(v.shooting.trackedAttempts) ||
-    !Array.isArray(v.shooting.buckets)
-  )
-    return false;
-  const buckets = v.shooting.buckets;
-  if (
-    !buckets.every(
-      (b) =>
-        object(b) &&
-        oneOf(b.key, [
-          'at_rim',
-          'two_point_jumper',
-          'three_point_jumper',
-          'unknown',
-        ]) &&
-        count(b.attempts) &&
-        count(b.made) &&
-        b.made <= b.attempts &&
-        fields(b, ['attemptPct', 'fieldGoalPct'], nullable),
-    ) ||
-    !unique(buckets, 'key') ||
-    buckets.reduce((s, b) => s + b.attempts, 0) !== v.shooting.trackedAttempts
-  )
-    return false;
+  if (!isShooting(v.shooting)) return false;
   if (
     !object(v.players) ||
     !coverage(v.players.coverage) ||
@@ -341,4 +315,35 @@ export function isTeamSeasonOverview(
       ? x.every(safe)
       : object(x) && Object.values(x).every(safe));
   return safe(v);
+}
+
+export function isShooting(v: unknown): v is TeamSeasonOverview['shooting'] {
+  if (
+    !object(v) ||
+    !coverage(v.coverage) ||
+    !count(v.trackedAttempts) ||
+    !Array.isArray(v.buckets)
+  )
+    return false;
+  const buckets = v.buckets;
+  if (
+    !buckets.every(
+      (b) =>
+        object(b) &&
+        oneOf(b.key, [
+          'at_rim',
+          'two_point_jumper',
+          'three_point_jumper',
+          'unknown',
+        ]) &&
+        count(b.attempts) &&
+        count(b.made) &&
+        b.made <= b.attempts &&
+        fields(b, ['attemptPct', 'fieldGoalPct'], nullable),
+    ) ||
+    !unique(buckets, 'key') ||
+    buckets.reduce((s, b) => s + b.attempts, 0) !== v.trackedAttempts
+  )
+    return false;
+  return true;
 }
