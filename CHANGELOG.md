@@ -1,3 +1,10 @@
+# [1.34.0](https://github.com/CFBD/cbb-api/compare/v1.33.0...v1.34.0) (2026-12-19)
+
+
+### Features
+
+* **games:** game preview endpoints ([c4cf071](https://github.com/CFBD/cbb-api/commit/c4cf071f2c723f1c4a8d71c031203435c36f09a9))
+
 # [1.33.0](https://github.com/CFBD/cbb-api/compare/v1.32.1...v1.33.0) (2026-12-13)
 
 
